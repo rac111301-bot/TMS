@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConectaCarga TMS | Sistema Integrado de Gestão Logística</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0f4c81;
+      --primary-hover: #0a355c;
+      --accent: #0284c7;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --radius: 10px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0b2545 0%, #0f4c81 60%, #0284c7 100%);
+      color: #ffffff;
+      padding: 18px 24px;
+      box-shadow: 0 4px 14px rgba(11, 37, 69, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: #e0f2fe;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-action:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: #fecaca;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    main {
+      max-width: 1360px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-header h1,
+    .section-header h2,
+    .section-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .section-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .modals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .modal-card {
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      text-align: left;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .modal-card:hover {
+      border-color: var(--accent);
+      background: #f0f9ff;
+    }
+
+    .modal-card.active {
+      border-color: var(--primary);
+      background: #e0f2fe;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .modal-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .modal-count {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .map-details-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .map-details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #map {
+      height: 360px;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+      z-index: 1;
+    }
+
+    .map-fallback {
+      height: 100%;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .detail-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 360px;
+    }
+
+    .detail-rows {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      font-size: 0.88rem;
+      margin-top: 10px;
+    }
+
+    .detail-row-full {
+      grid-column: 1 / -1;
+    }
+
+    .detail-key {
+      color: var(--muted);
+      font-size: 0.78rem;
+      display: block;
+    }
+
+    .share-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    tbody tr {
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: #f0f9ff;
+    }
+
+    tbody tr.selected-row {
+      background: #e0f2fe;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .st-transito {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .st-terminal {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .st-entregue {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .st-atraso {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .form-panel {
+      display: none;
+      margin-top: 14px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .form-panel.open {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="brand-title">ConectaCarga TMS</div>
+        <div class="brand-sub">Sistema Integrado de Gestão Logística • 4 Modais</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-primary" id="btnNovaCarga">+ Nova Carga</button>
+        <button type="button" class="btn-ghost" id="btnRelatorioPdf">Relatório PDF</button>
+        <button type="button" class="btn-ghost" id="btnShareWhatsapp">WhatsApp</button>
+        <button type="button" class="btn-ghost" id="btnShareEmail">E-mail</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h1>Centralização das Informações Operacionais (Multimodal)</h1>
+          <p class="section-sub">Clique em um modal para filtrar o rastreamento no mapa e os indicadores.</p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" id="btnExibirTodos">Exibir Todos os Modais (0)</button>
+      </div>
+
+      <div class="modals-grid" id="modalsGrid">
+        <button type="button" class="modal-card" data-modal="Rodoviário">
+          <div class="modal-top"><span>🚛 Gestão Rodoviária</span><span class="modal-count" id="count-Rodoviário">0</span></div>
+          <span class="modal-desc">Frota &amp; Transferência</span>
+        </button>
+        <button type="button" class="modal-card" data-modal="Ferroviário">
+          <div class="modal-top"><span>🚆 Integração Ferroviária</span><span class="modal-count" id="count-Ferroviário">0</span></div>
+          <span class="modal-desc">Granéis &amp; Longa Distância</span>
+        </button>
+        <button type="button" class="modal-card" data-modal="Portuário">
+          <div class="modal-top"><span>🚢 Integração Portuária</span><span class="modal-count" id="count-Portuário">0</span></div>
+          <span class="modal-desc">Cabotagem &amp; Contêineres</span>
+        </button>
+        <button type="button" class="modal-card" data-modal="Aeroportuário">
+          <div class="modal-top"><span>✈️ Integração Aeroportuária</span><span class="modal-count" id="count-Aeroportuário">0</span></div>
+          <span class="modal-desc">Carga Expressa &amp; Alto Valor</span>
+        </button>
+      </div>
+
+      <div class="kpi-grid" style="margin-top: 14px;">
+        <div class="kpi-box">
+          <div class="kpi-label">Operações Ativas</div>
+          <div class="kpi-value" id="kpiAtivas">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Em Trânsito</div>
+          <div class="kpi-value" id="kpiTransito">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Peso Total Movimentado</div>
+          <div class="kpi-value" id="kpiPeso">0 t</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Custo Logístico Total</div>
+          <div class="kpi-value" id="kpiCusto">R$ 0,00</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2>Mapa de Rastreamento em Tempo Real</h2>
+          <p class="section-sub" id="mapFilterLabel">Filtro ativo: Todos os modais</p>
+        </div>
+      </div>
+
+      <div class="map-details-grid">
+        <div id="map"></div>
+
+        <aside class="detail-box" id="detalhesCarga">
+          <div>
+            <h3>Detalhes da Carga Selecionada</h3>
+            <p class="section-sub" id="detailHint">Clique em qualquer marcador no mapa ou na linha da tabela abaixo para visualizar documentação, custos, prazos e compartilhar informações específicas.</p>
+            <div class="detail-rows" id="detailContent">
+              <div class="detail-row-full section-sub">Nenhuma carga selecionada ainda.</div>
+            </div>
+          </div>
+
+          <div class="share-bar">
+            <span class="section-sub" style="width: 100%; font-weight: 700;">Compartilhar esta carga</span>
+            <button type="button" class="btn-secondary btn-sm" id="btnCargaPdf">PDF</button>
+            <button type="button" class="btn-secondary btn-sm" id="btnCargaZap">Zap</button>
+            <button type="button" class="btn-secondary btn-sm" id="btnCargaEmail">E-mail</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2>Controle e Acompanhamento das Cargas</h2>
+          <p class="section-sub">Rastreamento, custos, prazos, documentação e indicadores</p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" id="btnResetDemo">Resetar Demo</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Documento / ID</th>
+              <th>Modal</th>
+              <th>Cliente &amp; Mercadoria</th>
+              <th>Origem → Destino</th>
+              <th>Prazo / SLA</th>
+              <th>Custo Frete</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="cargasTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="form-panel" id="formPanel">
+        <h3>Cadastrar Nova Operação TMS</h3>
+        <form id="formNovaCarga">
+          <div class="form-grid">
+            <label>
+              Código / Doc (CT-e, BL, AWB)
+              <input type="text" name="doc" required placeholder="Ex: CT-e 482910" />
+            </label>
+            <label>
+              Modal de Transporte
+              <select name="modal" required>
+                <option value="Rodoviário">Rodoviário</option>
+                <option value="Ferroviário">Ferroviário</option>
+                <option value="Portuário">Portuário</option>
+                <option value="Aeroportuário">Aeroportuário</option>
+              </select>
+            </label>
+            <label>
+              Cliente / Embarcador
+              <input type="text" name="cliente" required placeholder="Ex: Nordeste Alimentos S.A." />
+            </label>
+            <label>
+              Mercadoria / Tipo de Carga
+              <input type="text" name="mercadoria" required placeholder="Ex: Carga refrigerada / Seca" />
+            </label>
+            <label>
+              Origem (Cidade/Terminal)
+              <input type="text" name="origem" required placeholder="Ex: Fortaleza, CE" />
+            </label>
+            <label>
+              Destino (Cidade/Terminal)
+              <input type="text" name="destino" required placeholder="Ex: Recife, PE" />
+            </label>
+            <label>
+              Peso (Toneladas)
+              <input type="number" step="0.1" min="0.1" name="peso" required placeholder="Ex: 24.5" />
+            </label>
+            <label>
+              Custo Frete (R$)
+              <input type="number" step="0.01" min="0" name="custo" required placeholder="Ex: 8450.00" />
+            </label>
+            <label>
+              Previsão Entrega
+              <input type="date" name="prazo" required />
+            </label>
+            <label>
+              Latitude Atual
+              <input type="number" step="any" name="lat" value="-3.7319" required />
+            </label>
+            <label>
+              Longitude Atual
+              <input type="number" step="any" name="lng" value="-38.5267" required />
+            </label>
+            <label>
+              Status Atual
+              <select name="status" required>
+                <option value="Em Trânsito">Em Trânsito</option>
+                <option value="Em Operação Terminal">Em Operação Terminal</option>
+                <option value="Entregue">Entregue</option>
+                <option value="Atenção / Atraso">Atenção / Atraso</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" id="btnCancelarForm">Cancelar</button>
+            <button type="submit" class="btn-action">Salvar no TMS</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "conectacarga_tms_cargas_v1";
+
+      const DADOS_INICIAIS = [
+        {
+          id: "OP-1001",
+          doc: "CT-e 884120",
+          modal: "Rodoviário",
+          cliente: "Nordeste Distribuidora",
+          mercadoria: "Alimentos industrializados",
+          origem: "Pacajus, CE",
+          destino: "Mossoró, RN",
+          peso: 22.0,
+          custo: 6400.0,
+          prazo: "2026-11-28",
+          lat: -4.1755,
+          lng: -38.4606,
+          status: "Em Trânsito"
+        },
+        {
+          id: "OP-1002",
+          doc: "FER-30918",
+          modal: "Ferroviário",
+          cliente: "AgroGrãos Brasil",
+          mercadoria: "Milho a granel",
+          origem: "Terminal Iguatu, CE",
+          destino: "Porto do Pecém, CE",
+          peso: 180.0,
+          custo: 34200.0,
+          prazo: "2026-11-30",
+          lat: -5.1200,
+          lng: -39.0500,
+          status: "Em Operação Terminal"
+        },
+        {
+          id: "OP-1003",
+          doc: "BL-MSCU94821",
+          modal: "Portuário",
+          cliente: "Cabotagem Sul Ltda",
+          mercadoria: "Contêiner 40ft peças metálicas",
+          origem: "Porto do Pecém, CE",
+          destino: "Porto de Suape, PE",
+          peso: 64.5,
+          custo: 19800.0,
+          prazo: "2026-12-02",
+          lat: -3.5500,
+          lng: -38.8200,
+          status: "Em Trânsito"
+        },
+        {
+          id: "OP-1004",
+          doc: "AWB-7741290",
+          modal: "Aeroportuário",
+          cliente: "MedTech Express",
+          mercadoria: "Insumos hospitalares de precisão",
+          origem: "Fortaleza (FOR), CE",
+          destino: "Guarulhos (GRU), SP",
+          peso: 3.2,
+          custo: 15900.0,
+          prazo: "2026-11-27",
+          lat: -3.7762,
+          lng: -38.5326,
+          status: "Atenção / Atraso"
+        }
+      ];
+
+      let cargas = [];
+      let modalFiltro = null;
+      let cargaSelecionadaId = null;
+      let mapa = null;
+      let camadaMarcadores = null;
+
+      function mostrarToast(msg) {
+        try {
+          const el = document.getElementById("toast");
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add("show");
+          clearTimeout(mostrarToast._t);
+          mostrarToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+        } catch (_) {}
+      }
+
+      function formatMoeda(valor) {
+        const num = Number(valor) || 0;
+        return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function formatPeso(ton) {
+        const num = Number(ton) || 0;
+        return `${num.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} t`;
+      }
+
+      function badgeClass(status) {
+        if (status === "Em Trânsito") return "badge st-transito";
+        if (status === "Em Operação Terminal") return "badge st-terminal";
+        if (status === "Entregue") return "badge st-entregue";
+        return "badge st-atraso";
+      }
+
+      function carregarEstado() {
+        try {
+          const salvo = localStorage.getItem(STORAGE_KEY);
+          if (salvo) {
+            const parsed = JSON.parse(salvo);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              cargas = parsed;
+              return;
+            }
+          }
+        } catch (_) {}
+        cargas = JSON.parse(JSON.stringify(DADOS_INICIAIS));
+        salvarEstado();
+      }
+
+      function salvarEstado() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cargas));
+        } catch (_) {}
+      }
+
+      function getCargasFiltradas() {
+        if (!modalFiltro) return cargas;
+        return cargas.filter((c) => c.modal === modalFiltro);
+      }
+
+      function getCargaSelecionada() {
+        return cargas.find((c) => c.id === cargaSelecionadaId) || getCargasFiltradas()[0] || null;
+      }
+
+      function renderizarTudo() {
+        const filtradas = getCargasFiltradas();
+        const modais = ["Rodoviário", "Ferroviário", "Portuário", "Aeroportuário"];
+
+        modais.forEach((m) => {
+          const qtd = cargas.filter((c) =>
